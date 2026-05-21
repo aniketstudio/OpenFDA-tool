@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>OpenFDA Unified Search Tool</title>
+
+<style>
+
+body{
+    font-family:Arial, sans-serif;
+    background:#f4f4f4;
+    padding:30px;
+}
+
+.container{
+    max-width:1300px;
+    margin:auto;
+    background:white;
+    padding:25px;
+    border-radius:10px;
+    box-shadow:0 0 10px rgba(0,0,0,0.1);
+}
+
+h1{
+    text-align:center;
+    margin-bottom:25px;
+}
+
+.section{
+    margin-bottom:40px;
+    border:1px solid #ddd;
+    padding:20px;
+    border-radius:10px;
+    background:#fafafa;
+}
+
+.section h2{
+    margin-top:0;
+}
+
+input, select{
+    width:100%;
+    padding:12px;
+    margin-top:10px;
+    margin-bottom:15px;
+    border:1px solid #ccc;
+    border-radius:5px;
+    font-size:14px;
+}
+
+button{
+    background:#007bff;
+    color:white;
+    padding:12px 18px;
+    border:none;
+    border-radius:5px;
+    cursor:pointer;
+    font-size:14px;
+}
+
+button:hover{
+    background:#0056b3;
+}
+
+table{
+    width:100%;
+    border-collapse:collapse;
+    margin-top:20px;
+}
+
+th, td{
+    border:1px solid #ddd;
+    padding:10px;
+    text-align:left;
+    vertical-align:top;
+    font-size:13px;
+}
+
+th{
+    background:#007bff;
+    color:white;
+}
+
+tr:nth-child(even){
+    background:#f9f9f9;
+}
+
+.loading{
+    margin-top:10px;
+    font-weight:bold;
+}
+
+.error{
+    color:red;
+    margin-top:10px;
+}
+
+.link-output a{
+    display:block;
+    margin-bottom:8px;
+    word-break:break-all;
+}
+
+.table-container{
+    overflow:auto;
+    max-height:600px;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>OpenFDA Unified Search Tool</h1>
+
+<!-- SECTION 1 -->
+
+<div class="section">
+
+<h2>1. Brand Name API Link Generator</h2>
+
+<table>
+
+<thead>
+<tr>
+<th>Brand Name</th>
+<th>Generated OpenFDA API Link</th>
+</tr>
+</thead>
+
+<tbody>
+
+<tr>
+<td><input type="text" oninput="generateLink(this,'link1')" placeholder="Enter Brand Name"></td>
+<td class="link-output"><a id="link1" target="_blank"></a></td>
+</tr>
+
+<tr>
+<td><input type="text" oninput="generateLink(this,'link2')" placeholder="Enter Brand Name"></td>
+<td class="link-output"><a id="link2" target="_blank"></a></td>
+</tr>
+
+<tr>
+<td><input type="text" oninput="generateLink(this,'link3')" placeholder="Enter Brand Name"></td>
+<td class="link-output"><a id="link3" target="_blank"></a></td>
+</tr>
+
+<tr>
+<td><input type="text" oninput="generateLink(this,'link4')" placeholder="Enter Brand Name"></td>
+<td class="link-output"><a id="link4" target="_blank"></a></td>
+</tr>
+
+<tr>
+<td><input type="text" oninput="generateLink(this,'link5')" placeholder="Enter Brand Name"></td>
+<td class="link-output"><a id="link5" target="_blank"></a></td>
+</tr>
+
+</tbody>
+
+</table>
+
+</div>
+
+<!-- SECTION 2 -->
+
+<div class="section">
+
+<h2>2. Pharm Class MOA / CS / EPC Search</h2>
+
+<input type="text"
+id="pharmInput"
+placeholder="Enter Pharm Class MOA / CS / EPC">
+
+<button onclick="fetchPharmData()">Search Pharm Class</button>
+
+<div id="loading" class="loading"></div>
+<div id="error" class="error"></div>
+
+<div class="table-container">
+
+<table>
+
+<thead>
+
+<tr>
+<th>Brand Name</th>
+<th>Generic Name</th>
+<th>Pharm Class MOA</th>
+<th>Pharm Class CS</th>
+<th>Pharm Class EPC</th>
+</tr>
+
+</thead>
+
+<tbody id="tableBody">
+</tbody>
+
+</table>
+
+</div>
+
+</div>
+
+</div>
+
+<script>
+
+function generateLink(input, linkId){
+
+    const brand = input.value.trim();
+
+    const apiUrl =
+`https://api.fda.gov/drug/label.json?search=openfda.brand_name:"${brand}"&limit=999`;
+
+    const linkElement =
+    document.getElementById(linkId);
+
+    if(brand !== ""){
+
+        linkElement.href = apiUrl;
+        linkElement.textContent = apiUrl;
+
+    }
+
+    else{
+
+        linkElement.href = "#";
+        linkElement.textContent = "";
+
+    }
+
+}
+
+async function fetchPharmData(){
+
+    const input =
+    document.getElementById("pharmInput").value.trim();
+
+    const loading =
+    document.getElementById("loading");
+
+    const error =
+    document.getElementById("error");
+
+    const tableBody =
+    document.getElementById("tableBody");
+
+    tableBody.innerHTML = "";
+    error.innerHTML = "";
+
+    if(input === ""){
+
+        error.innerHTML =
+        "Please enter Pharm Class value";
+
+        return;
+    }
+
+    loading.innerHTML =
+    "Fetching data from OpenFDA...";
+
+    const url =
+`https://api.fda.gov/drug/label.json?search=(openfda.pharm_class_moa:"${input}"+OR+openfda.pharm_class_cs:"${input}"+OR+openfda.pharm_class_epc:"${input}")&limit=100`;
+
+    try{
+
+        const response = await fetch(url);
+
+        if(!response.ok){
+
+            throw new Error("No matching records found");
+
+        }
+
+        const data = await response.json();
+
+        loading.innerHTML =
+        `Total Records Found: ${data.results.length}`;
+
+        data.results.forEach(item => {
+
+            const openfda =
+            item.openfda || {};
+
+            const brand =
+            (openfda.brand_name || []).join(", ");
+
+            const generic =
+            (openfda.generic_name || []).join(", ");
+
+            const moa =
+            (openfda.pharm_class_moa || []).join(", ");
+
+            const cs =
+            (openfda.pharm_class_cs || []).join(", ");
+
+            const epc =
+            (openfda.pharm_class_epc || []).join(", ");
+
+            const row = `
+            <tr>
+
+            <td>${brand}</td>
+
+            <td>${generic}</td>
+
+            <td>${moa}</td>
+
+            <td>${cs}</td>
+
+            <td>${epc}</td>
+
+            </tr>
+            `;
+
+            tableBody.innerHTML += row;
+
+        });
+
+    }
+
+    catch(err){
+
+        loading.innerHTML = "";
+
+        error.innerHTML = err.message;
+
+    }
+
+}
+
+</script>
+
+</body>
+</html>
